@@ -288,3 +288,19 @@ tr.passed { opacity: .5; }
   box-shadow: 0 6px 22px rgba(0, 0, 0, .55); font-size: 13px;
 }
 .update-bar .update-thanks { flex: 1 1 100%; text-align: center; font-weight: 700; color: #ff8fa0; }
+
+/* ===== Bố cục đầu trang mới =====
+   Cột trái: tiêu đề · âm lượng · nút Donate (ngay dưới âm lượng)
+   Cột phải: nút Âm thanh (+ đăng xuất), nút Ẩn/hiện bảng cài đặt nằm ngay dưới */
+#app > header {
+  grid-template-areas: "title clock btns" "vol chips btns" "donate chips btns";
+}
+#app > header .brand #donateBtn { grid-area: donate; justify-self: start; }
+#app > header .hbtns { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: stretch; }
+#app > header .hbtns #settingsBtn { grid-column: 1 / -1; }
+@media (max-width: 640px) {
+  #app > header {
+    grid-template-areas: "title clock" "vol vol" "donate donate" "chips chips" "btns btns";
+  }
+  #app > header .hbtns { justify-self: stretch; }
+}

@@ -515,10 +515,12 @@ function catsOf(it) {
   return c;
 }
 // Boss bị tắt báo khi TẤT CẢ nhóm của nó đang tắt (còn 1 nhóm bật là vẫn báo). Boss không thuộc nhóm nào thì luôn báo.
+// Mặc định: nhóm 100% TẮT báo ở mọi server (server nào đã tự chỉnh thì theo bản đã lưu)
+const tierOffOf = (g) => settings.tierOff[g] || ["100"];
 const tierMuted = (it) => {
   const c = catsOf(it);
   if (!c.length) return false;
-  const off = settings.tierOff[it.group] || [];
+  const off = tierOffOf(it.group);
   return c.every((x) => off.includes(x));
 };
 const isSilenced = (it) => settings.muted.has(it.name) || settings.mutedGroups.has(it.group) || tierMuted(it);
@@ -946,7 +948,7 @@ function modeHtml(g) {
     CALL_MODES.map(([v, l]) => `<option value="${v}"${v === cur ? " selected" : ""}>${l}</option>`).join("") + `</select>`;
 }
 function tiersHtml(g) {
-  const off = settings.tierOff[g] || [];
+  const off = tierOffOf(g);
   const e = esc(g);
   const tier = (t, label) => {
     const on = !off.includes(t), what = t === "top5" ? "nhóm TOP5" : `boss ${label}`;
@@ -982,7 +984,7 @@ $("#serverCfg").addEventListener("click", (e) => {
   const b = e.target.closest("[data-gtier]");
   if (!b) return;
   const g = b.dataset.gtier;
-  const arr = settings.tierOff[g] || (settings.tierOff[g] = []);
+  const arr = settings.tierOff[g] || (settings.tierOff[g] = ["100"]);
   const i = arr.indexOf(b.dataset.t);
   i >= 0 ? arr.splice(i, 1) : arr.push(b.dataset.t);
   saveSettings();
@@ -1151,6 +1153,12 @@ function previewVoice(bossName, group, voiceName) {
   speechSynthesis.cancel();
   // đọc thử theo đúng âm báo của server đó (Chỉ tên boss thì chỉ đọc tên boss...)
   const mode = modeOf(g);
+  if (isBossBoss(mode)) {   // Boss Boss giọng nam/nữ: hô "Boss Boss! Boss Boss!" như lúc báo thật
+    const gd = mode === "bossmale" ? "male" : "female";
+    speechSynthesis.resume();
+    sayBoss(gd); sayBoss(gd);
+    return;
+  }
   const text = mode === "bossonly" ? bossOnlyName(sample) : mode === "srvhas" ? serverPhrase(g) : mode === "ltdonate" ? `Lờ Tê ơi, ${spokenName(sample)} sắp ra` : spokenName(sample);
   speak(text, voiceFor({ name: bossName || "", group: g }));
 }
