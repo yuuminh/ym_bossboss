@@ -289,18 +289,28 @@ tr.passed { opacity: .5; }
 }
 .update-bar .update-thanks { flex: 1 1 100%; text-align: center; font-weight: 700; color: #ff8fa0; }
 
-/* ===== Bố cục đầu trang mới =====
-   Cột trái: tiêu đề · âm lượng · nút Donate (ngay dưới âm lượng)
-   Cột phải: nút Âm thanh (+ đăng xuất), nút Ẩn/hiện bảng cài đặt nằm ngay dưới */
+/* ===== Bố cục đầu trang =====
+   2 cột · 3 dòng (cả máy tính và điện thoại)
+   Cột trái: tiêu đề + đồng hồ · âm lượng · các nút server
+   Cột phải: nút Donate · nút Âm thanh (+ đăng xuất) · nút Ẩn/hiện bảng cài đặt */
 #app > header {
-  grid-template-areas: "title clock btns" "vol chips btns" "donate chips btns";
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "title clock btns" "vol vol btns" "chips chips btns";
 }
-#app > header .brand #donateBtn { grid-area: donate; justify-self: start; }
+#app > header .chips { justify-self: start; }
 #app > header .hbtns { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: stretch; }
+#app > header .hbtns #donateBtn,
 #app > header .hbtns #settingsBtn { grid-column: 1 / -1; }
+/* Điện thoại: vẫn 2 cột · 3 dòng, chỉ thu nhỏ cho vừa màn hình */
 @media (max-width: 640px) {
-  #app > header {
-    grid-template-areas: "title clock" "vol vol" "donate donate" "chips chips" "btns btns";
-  }
-  #app > header .hbtns { justify-self: stretch; }
+  #app > header { column-gap: 8px; row-gap: 6px; }
+  #app > header h1 { font-size: 16px; white-space: nowrap; }
+  #app > header .clock { font-size: 17px; }
+  #app > header .vol { font-size: 11px; gap: 4px; }
+  #app > header .vol input[type=range] { width: 70px; }
+  #app > header .chips { gap: 3px; }
+  #app > header .chip { padding: 3px 8px; font-size: 12px; }
+  #app > header .hbtns { gap: 5px; }
+  #app > header .hbtns .btn { padding: 4px 6px; font-size: 11px; white-space: nowrap; }
+  #app > header .hbtns #donateBtn svg { width: 13px; height: 13px; }
 }
