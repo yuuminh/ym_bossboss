@@ -53,7 +53,7 @@ const settings = {
   voiceByGroup: saved.voiceByGroup ?? {},  // giọng riêng từng server: { T7: "tên giọng" }
   callMode: ["srvboss", "bossmale", "bossfemale", "srvhas", "bossonly", "ltdonate"].includes(saved.callMode) ? saved.callMode : "srvboss",   // âm báo chung (mặc định: tên server + tên boss)
   callByGroup: Object.fromEntries(Object.entries(saved.callByGroup ?? {}).filter(([, v]) => typeof v === "string")),   // âm báo riêng từng server: { T7: "bossonly" } — không có thì theo chung
-  tierOff: saved.tierOff ?? {},            // loại boss bị tắt báo theo server: { T7: ["1","5","10"] }
+  tierOff: Object.fromEntries(Object.entries(saved.tierOff ?? {}).map(([g, a]) => [g, [...new Set(a.map((t) => (t === "5" || t === "10" ? "3" : t)))]])),            // loại boss bị tắt báo theo server: { T7: ["0","1","3"] }
   grace: saved.grace ?? CONFIG.PASSED_GRACE_MINUTES,   // boss đã ra, ngắt khỏi đầu bảng sau bao nhiêu phút
   volume: saved.volume ?? 100,
   silent: saved.silent ?? false,                        // bấm icon 🔊 để tắt tiếng hẳn
@@ -478,35 +478,36 @@ const PRONOUNCE = {
 const normName = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").replace(/[’‘`´]/g, "'").toLowerCase().replace(/\s+/g, " ").trim();
 const PRON_MAP = new Map(Object.entries(PRONOUNCE).map(([k, v]) => [normName(k), v]));
 
-// Điểm từng boss → loại: "1" (1đ), "5" (5đ), "10" (10đ trở lên). Boss không có trong danh sách thì không bị lọc theo loại.
+// Điểm từng boss → nhóm: "3" (3đ trở lên), "1" (1-2đ), "0" (0đ). Boss không có trong danh sách thì không bị lọc theo nhóm.
 const BOSS_POINTS = {
-  "Quái Thú Rồng Xâm Lược": 20, "Orfen Xâm Lược": 20, "Tinh Linh": 20, "Orfen": 20, "Laha": 20,
-  "Core Susceptor": 10, "Quái Thú Rồng": 10, "Malphas": 10, "Tisiphone": 10, "Harp": 10, "Thanatos": 10,
-  "Core Susceptor Không Gian": 10, "Krumar Không Gian": 10,
-  "Glaki": 5, "Katan": 5, "Flint": 5, "Cabrio": 5, "Randor": 5, "Andras": 5, "Cruma Ô Uế": 5, "Hysilome": 5,
-  "Gương của sự lãng quên": 5, "Samuel": 5,
-  "Enkura": 1, "Tempest": 1, "Pan Narod": 1, "Chertuba": 1, "Basila": 1, "Talakin": 1, "Medusa": 1, "Sarka": 1,
-  "Kelsus": 1, "Felis": 1, "Gahareth": 1, "Behemoth": 1, "Corun": 1, "Lepiro": 1, "Talkin": 1, "Timitris": 1,
-  "Matura": 1, "Breka": 1, "Stonegeist": 1, "Balbo": 1, "Tromba": 1, "Kiến Chúa": 1, "Quái đột biến Cruma": 1,
-  "Timiniel": 1, "Selu": 1, "Pan Dra'eed": 1, "Savan": 1, "Black Lily": 1,
+  "Phoenix": 15,
+  "Laha": 10, "Orfen": 10, "Tinh Linh": 10,
+  "Core Susceptor": 5, "Quái Thú Rồng": 5,
+  "Cabrio": 3, "Flint": 3, "Glaki": 3, "Harp": 3, "Katan": 3, "Thanatos": 3,
+  "Andras": 2, "Cruma Ô Uế": 2, "Gương của sự lãng quên": 2, "Hysilome": 2, "Randor": 2, "Samuel": 2,
+  "Corun": 1, "Kiến Chúa": 1, "Lepiro": 1, "Savan": 1,
+  "Balbo": 0, "Basila": 0, "Behemoth": 0, "Black Lily": 0, "Breka": 0, "Chertuba": 0, "Enkura": 0, "Felis": 0,
+  "Gahareth": 0, "Kelsus": 0, "Matura": 0, "Medusa": 0, "Pan Dra'eed": 0, "Pan Narod": 0,
+  "Quái đột biến Cruma": 0, "Sarka": 0, "Selu": 0, "Stonegeist": 0, "Talakin": 0, "Talkin": 0,
+  "Tempest": 0, "Timiniel": 0, "Timitris": 0, "Tromba": 0,
 };
 const POINT_MAP = new Map(Object.entries(BOSS_POINTS).map(([k, v]) => [normName(k), v]));
 function bossTier(name) {
   name = String(name || "");
   const i = name.lastIndexOf("-");
   const pts = POINT_MAP.get(normName(i >= 0 ? name.slice(i + 1) : name));
-  return pts == null ? null : pts >= 10 ? "10" : String(pts);
+  return pts == null ? null : pts >= 3 ? "3" : pts >= 1 ? "1" : "0";   // 3+ | 1+ (1-2đ) | 0
 }
 // Boss xuất hiện 100% (nhóm "100%" ở dòng "Báo boss" của từng server). Muốn thêm / bớt boss thì sửa danh sách ở đây.
 const BOSS_100 = new Set(["Behemoth", "Black Lily", "Corun", "Quái đột biến Cruma", "Cruma Ô Uế", "Glaki",
   "Gương của sự lãng quên", "Katan", "Medusa", "Pan Dra'eed", "Randor", "Samuel", "Sarka", "Savan",
   "Stonegeist", "Talakin", "Timiniel", "Timitris"].map(normName));
 const is100 = (it) => BOSS_100.has(normName(bossPart(it.name)));
-// TOP5: nhóm boss riêng chỉ có ở server K6 (1 boss có thể vừa thuộc loại 1đ/5đ/10+ vừa thuộc TOP5)
-const TOP5_K6 = new Set(["Cabrio", "Harp", "Flint", "Thanatos", "Quái Thú Rồng", "Glaki", "Core Susceptor", "Katan", "Orfen", "Tinh Linh", "Phoenix", "Laha"].map(normName));
+// TOP5: nhóm boss riêng chỉ có ở server K6 (1 boss có thể vừa thuộc nhóm 0/1+/3+ vừa thuộc TOP5)
+const TOP5_K6 = new Set(["Core Susceptor", "Laha", "Orfen", "Phoenix", "Quái Thú Rồng", "Tinh Linh"].map(normName));
 const isK6 = (g) => String(g || "").trim().toUpperCase() === "K6";
 const bossPart = (name) => { name = String(name || ""); const i = name.lastIndexOf("-"); return (i >= 0 ? name.slice(i + 1) : name).trim(); };
-// Các nhóm của 1 boss: loại điểm ("1" | "5" | "10") và "top5" (chỉ K6)
+// Các nhóm của 1 boss: nhóm điểm ("0" | "1" | "3") và "top5" (chỉ K6)
 function catsOf(it) {
   const c = [], t = bossTier(it.name);
   if (t) c.push(t);
@@ -940,7 +941,7 @@ function gBellBtn(g) {
   return `<button type="button" class="bell gbell${off ? " off" : ""}" data-gbell="${esc(g)}" title="${off ? `Đang TẮT báo server ${esc(g)} — bấm để bật` : `Đang bật báo server ${esc(g)} — bấm để tắt`}">${off ? BELL_OFF_SVG : BELL_SVG}</button>`;
 }
 
-// Âm báo từng server: 1 ô chọn ("" = theo chung). Giọng đọc nằm ở .vpart, nút 1đ / 5đ / 10+ ở .tpart
+// Âm báo từng server: 1 ô chọn ("" = theo chung). Giọng đọc nằm ở .vpart, nút 0 / 1+ / 3+ / 100% / TOP5 ở .tpart
 function modeHtml(g) {
   const cur = settings.callByGroup[g] || "";
   return `<span class="muted small">Âm báo:</span><select class="modesel" data-gmode="${esc(g)}" title="Âm báo khi boss của server này sắp ra">` +
@@ -954,7 +955,7 @@ function tiersHtml(g) {
     const on = !off.includes(t), what = t === "top5" ? "nhóm TOP5" : `boss ${label}`;
     return `<button type="button" class="btn mini tog${on ? " on" : ""}" data-gtier="${e}" data-t="${t}" title="${on ? "Đang bật báo" : "Đang TẮT báo"} ${what} của ${e} — bấm để đổi${t === "top5" ? ". Boss thuộc nhiều nhóm thì báo khi có 1 nhóm đang bật" : ""}">${label}</button>`;
   };
-  return `<span class="muted small">Báo boss:</span>` + tier("1", "1đ") + tier("5", "5đ") + tier("10", "10+") + tier("100", "100%") + (isK6(g) ? tier("top5", "TOP5") : "");
+  return `<span class="muted small">Báo boss:</span>` + tier("0", "0") + tier("1", "1+") + tier("3", "3+") + tier("100", "100%") + (isK6(g) ? tier("top5", "TOP5") : "");
 }
 
 function renderFilters() {
