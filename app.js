@@ -53,7 +53,7 @@ const settings = {
   voiceByGroup: saved.voiceByGroup ?? {},  // giọng riêng từng server: { T7: "tên giọng" }
   callMode: ["srvboss", "bossmale", "bossfemale", "srvhas", "bossonly", "ltdonate"].includes(saved.callMode) ? saved.callMode : "srvboss",   // âm báo chung (mặc định: tên server + tên boss)
   callByGroup: Object.fromEntries(Object.entries(saved.callByGroup ?? {}).filter(([, v]) => typeof v === "string")),   // âm báo riêng từng server: { T7: "bossonly" } — không có thì theo chung
-  tierOff: Object.fromEntries(Object.entries(saved.tierOff ?? {}).map(([g, a]) => [g, String(g).trim().toUpperCase() === "K6" ? [...new Set(a.map((t) => (t === "5" || t === "10" ? "3" : t)))] : a])),            // loại boss bị tắt báo theo server: { T7: ["0","1","3"] }
+  tierOff: Object.fromEntries(Object.entries(saved.tierOff ?? {}).map(([g, a]) => [g, ["T6"].includes(String(g).trim().toUpperCase()) ? [...new Set(a.map((t) => (t === "5" || t === "10" ? "3" : t)))] : a])),            // loại boss bị tắt báo theo server: { T7: ["0","1","3"] }
   grace: saved.grace ?? CONFIG.PASSED_GRACE_MINUTES,   // boss đã ra, ngắt khỏi đầu bảng sau bao nhiêu phút
   volume: saved.volume ?? 100,
   silent: saved.silent ?? false,                        // bấm icon 🔊 để tắt tiếng hẳn
@@ -293,7 +293,7 @@ async function loadSheet() {
     for (const g of state.groups) {
       if (settings.known.has(g)) continue;
       settings.known.add(g);
-      if (g.trim().toUpperCase() !== "K6") settings.hidden.add(g);
+      if (!["T6"].includes(g.trim().toUpperCase())) settings.hidden.add(g);
       newG = true;
     }
     if (newG) { saveSettings(); state.sig = ""; }
@@ -525,7 +525,8 @@ const BOSS_100 = new Set(["Behemoth", "Black Lily", "Corun", "Quái đột biế
 const is100 = (it) => BOSS_100.has(normName(bossPart(it.name)));
 // TOP5: nhóm boss riêng chỉ có ở server K6 (1 boss có thể vừa thuộc nhóm 0/1+/3+ vừa thuộc TOP5)
 const TOP5_K6 = new Set(["Core Susceptor", "Laha", "Orfen", "Phoenix", "Quái Thú Rồng", "Tinh Linh"].map(normName));
-const isK6 = (g) => String(g || "").trim().toUpperCase() === "K6";
+const MAIN_SV = ["T6"];   // server chính (dùng bảng điểm 0/1+/3+ và TOP5)
+const isK6 = (g) => MAIN_SV.includes(String(g || "").trim().toUpperCase());
 const bossPart = (name) => { name = String(name || ""); const i = name.lastIndexOf("-"); return (i >= 0 ? name.slice(i + 1) : name).trim(); };
 // Các nhóm của 1 boss: nhóm điểm (K6: "0" | "1" | "3" — server khác: "1" | "5" | "10") và "top5" (chỉ K6)
 function catsOf(it) {
