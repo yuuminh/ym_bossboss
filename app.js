@@ -71,7 +71,12 @@ const settings = {
   rate: saved.rate ?? 1.5,                              // tốc độ đọc (1 = bình thường)                          // âm lượng 0-100
   look: saved.look ?? CONFIG.LOOKAHEAD_MINUTES,         // hiện boss ra trong bao nhiêu phút tới (0 = tất cả trong ngày)
   // màu từng server: { T7: "#44c173", ... }. Bản màu mặc định mới (colorsV=3) sẽ thay màu cũ 1 lần
-  colors: saved.colorsV === 3 ? (saved.colors ?? {}) : {},
+  colors: (() => {
+    if (saved.colorsV !== 3 && saved.colorsV !== 4) return {};
+    const c = { ...(saved.colors ?? {}) };
+    if (saved.colorsV === 3) for (const g of ["K6", "K6XL", "T6", "T6XL"]) delete c[g];   // v4: T6 lấy màu K6 cũ (đổi 1 lần)
+    return c;
+  })(),
   hideMuted: saved.hideMuted ?? false,                  // nút "Ẩn boss tắt chuông": ẩn các boss đang tắt chuông khỏi bảng
   hideDone: saved.hideDone ?? false,                    // bấm tiêu đề "Đếm ngược": loại bỏ boss đã ra
   pins: saved.pins ?? {},                             // boss được "neo" 📌: { key: {name, group, h, m, s, death, t} }
@@ -83,10 +88,11 @@ const PALETTE = ["#4f8cff", "#ff8a4c", "#3ecf8e", "#e86bd0", "#f2c94c", "#9b7bff
 
 // Màu mặc định theo tên server
 const DEFAULT_COLORS = {
-  K6: "#d0437c", K6XL: "#ea9999",
+  K6: "#4f8cff", K6XL: "#ff8a4c",   // K6 giờ là server thường (lấy màu cũ của T6)
   L2: "#de8f3f", L2XL: "#f6b26b",
   L7: "#2c85d8", L7XL: "#49cae4",
   T7: "#44c173",
+  T6: "#d0437c", T6XL: "#ea9999",   // server chính: lấy màu K6 cũ, cố định không phụ thuộc thứ tự
 };
 
 function colorOf(g) {
@@ -128,7 +134,7 @@ function saveSettings() {
     rate: settings.rate,
     look: settings.look,
     colors: settings.colors,
-    colorsV: 3,
+    colorsV: 4,
     pins: settings.pins,
     hideDone: settings.hideDone,
     hideMuted: settings.hideMuted,
