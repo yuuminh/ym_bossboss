@@ -34,6 +34,17 @@ const vol = () => (settings.silent ? 0 : settings.volume / 100);
 const pad = (n) => String(n).padStart(2, "0");
 
 const saved = JSON.parse(localStorage.getItem("bossAlarm") || "{}");
+// Server chính (ưu tiên: xếp lên đầu, dùng bảng điểm 0/1+/3+ và TOP5). Đổi server thì chỉ sửa ở đây.
+const MAIN_SV = ["T6", "T6XL"];
+const isMainSv = (g) => MAIN_SV.includes(String(g || "").trim().toUpperCase());
+// Xếp server: server chính lên trước (theo thứ tự trong MAIN_SV), còn lại theo ABC
+const sortGroups = (arr) => [...arr].sort((a, b) => {
+  const ia = MAIN_SV.indexOf(String(a).trim().toUpperCase()), ib = MAIN_SV.indexOf(String(b).trim().toUpperCase());
+  if ((ia >= 0) !== (ib >= 0)) return ia >= 0 ? -1 : 1;
+  if (ia >= 0 && ib >= 0) return ia - ib;
+  return a < b ? -1 : a > b ? 1 : 0;
+});
+
 const settings = {
   warn: saved.warn ?? CONFIG.WARN_SECONDS,
   voice: saved.voiceOn ?? false,       // ô tick "Đọc tên boss" (mặc định tắt: chỉ hô "Boss Boss")
@@ -53,7 +64,7 @@ const settings = {
   voiceByGroup: saved.voiceByGroup ?? {},  // giọng riêng từng server: { T7: "tên giọng" }
   callMode: ["srvboss", "bossmale", "bossfemale", "srvhas", "bossonly", "ltdonate"].includes(saved.callMode) ? saved.callMode : "srvboss",   // âm báo chung (mặc định: tên server + tên boss)
   callByGroup: Object.fromEntries(Object.entries(saved.callByGroup ?? {}).filter(([, v]) => typeof v === "string")),   // âm báo riêng từng server: { T7: "bossonly" } — không có thì theo chung
-  tierOff: Object.fromEntries(Object.entries(saved.tierOff ?? {}).map(([g, a]) => [g, ["T6"].includes(String(g).trim().toUpperCase()) ? [...new Set(a.map((t) => (t === "5" || t === "10" ? "3" : t)))] : a])),            // loại boss bị tắt báo theo server: { T7: ["0","1","3"] }
+  tierOff: Object.fromEntries(Object.entries(saved.tierOff ?? {}).map(([g, a]) => [g, isMainSv(g) ? [...new Set(a.map((t) => (t === "5" || t === "10" ? "3" : t)))] : a])),            // loại boss bị tắt báo theo server: { T7: ["0","1","3"] }
   grace: saved.grace ?? CONFIG.PASSED_GRACE_MINUTES,   // boss đã ra, ngắt khỏi đầu bảng sau bao nhiêu phút
   volume: saved.volume ?? 100,
   silent: saved.silent ?? false,                        // bấm icon 🔊 để tắt tiếng hẳn
@@ -293,7 +304,7 @@ async function loadSheet() {
     for (const g of state.groups) {
       if (settings.known.has(g)) continue;
       settings.known.add(g);
-      if (!["T6"].includes(g.trim().toUpperCase())) settings.hidden.add(g);
+      if (!isMainSv(g)) settings.hidden.add(g);
       newG = true;
     }
     if (newG) { saveSettings(); state.sig = ""; }
@@ -525,8 +536,7 @@ const BOSS_100 = new Set(["Behemoth", "Black Lily", "Corun", "Quái đột biế
 const is100 = (it) => BOSS_100.has(normName(bossPart(it.name)));
 // TOP5: nhóm boss riêng chỉ có ở server K6 (1 boss có thể vừa thuộc nhóm 0/1+/3+ vừa thuộc TOP5)
 const TOP5_K6 = new Set(["Core Susceptor", "Laha", "Orfen", "Phoenix", "Quái Thú Rồng", "Tinh Linh"].map(normName));
-const MAIN_SV = ["T6"];   // server chính (dùng bảng điểm 0/1+/3+ và TOP5)
-const isK6 = (g) => MAIN_SV.includes(String(g || "").trim().toUpperCase());
+const isK6 = isMainSv;   // tên cũ, giữ để code bên dưới không phải đổi
 const bossPart = (name) => { name = String(name || ""); const i = name.lastIndexOf("-"); return (i >= 0 ? name.slice(i + 1) : name).trim(); };
 // Các nhóm của 1 boss: nhóm điểm (K6: "0" | "1" | "3" — server khác: "1" | "5" | "10") và "top5" (chỉ K6)
 function catsOf(it) {
@@ -980,11 +990,11 @@ function tiersHtml(g) {
 }
 
 function renderFilters() {
-  $("#filters").innerHTML = [...state.groups].sort().map((g) =>
+  $("#filters").innerHTML = sortGroups(state.groups).map((g) =>
     `<span class="chip" data-g="${esc(g)}" style="${chipStyle(g)}">${esc(g)}</span>`
   ).join("");
   // Màu + giọng đọc của từng server: mỗi server 1 dòng, nằm trong bảng cài đặt
-  $("#serverCfg").innerHTML = [...state.groups].sort().map((g) =>
+  $("#serverCfg").innerHTML = sortGroups(state.groups).map((g) =>
     `<div class="srow" data-row="${esc(g)}">${gBellBtn(g)}<span class="sname" style="color:${colorOf(g)}">${esc(g)}</span>` +
     `<input type="color" data-color="${esc(g)}" value="${colorOf(g)}">` +
     `<input type="text" class="hex" data-hex="${esc(g)}" value="${colorOf(g)}" maxlength="7" spellcheck="false" placeholder="#rrggbb" title="Dán mã màu hex, ví dụ #ff6b6b">` +
